@@ -1,0 +1,17 @@
+// Andrea y Luis · LA Boda, manual de identidad, pág. 6.
+$paper: #e7ddd1;
+$olive: #494e37;
+$wine: #5e222a;
+$blush: #d3b1a5;
+$ink: #2b0019;
+$moss: #766f37;
+$dark-moss: #524f26;
+
+$canvas: mix(white, $paper, 54%);
+$surface: mix(white, $paper, 88%);
+$line: mix($olive, $paper, 16%);
+$muted: mix($olive, $ink, 77%);
+$sage: mix($olive, $surface, 11%);
+$sage-line: mix($olive, $surface, 37%);
+$rose: mix($blush, $surface, 36%);
+$danger: mix(#ad2c30, $wine, 56%);

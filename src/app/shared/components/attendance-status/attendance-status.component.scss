@@ -1,0 +1,8 @@
+@use "../../styles/la-boda" as la;
+:host { display: inline-flex; }
+.status { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .65rem;
+  border: 1px solid; border-radius: 999px; font-size: .78rem; line-height: 1.4; white-space: nowrap; }
+[data-status='accepted'] { color: la.$olive; background: la.$sage; border-color: la.$sage-line; }
+[data-status='pending'] { color: la.$dark-moss; background: la.$canvas; border-color: la.$line; }
+[data-status='declined'] { color: la.$wine; background: la.$rose; border-color: la.$blush; }
+[data-status='partial'] { color: la.$ink; background: la.$paper; border-color: la.$blush; }
