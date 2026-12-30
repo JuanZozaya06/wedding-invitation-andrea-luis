@@ -38,9 +38,12 @@ export class CommercialApiService {
   private adminBase = '/api';
   readonly configuredWedding: string = 'andrea-y-luis';
   private csrf = '';
+  private pages = false;
+  private accessToken = '';
   private unsupportedDevPort = false;
 
   async initialize(hostname = window.location.hostname, port = window.location.port): Promise<void> {
+    this.pages = hostname === 'juanzozaya06.github.io';
     this.unsupportedDevPort = ['localhost', '127.0.0.1', '[::1]'].includes(hostname) && port !== '4200';
     try {
       const response = await fetch(
@@ -80,6 +83,17 @@ export class CommercialApiService {
   }
 
   readonly sessionExpired = new Subject<void>();
+  adminCredentials(): Pick<RequestInit, 'credentials' | 'headers'> {
+    if (!this.pages) return { credentials: 'include' };
+    return {
+      credentials: 'omit',
+      headers: this.accessToken ? { Authorization: 'Bearer ' + this.accessToken } : {},
+    };
+  }
+  clearSession(): void {
+    this.accessToken = '';
+    this.csrf = '';
+  }
   get weddingCode() {
     return this.configuredWedding ?? 'andrea-y-luis';
   }
@@ -98,11 +112,13 @@ export class CommercialApiService {
     }
     let response: Response;
     try {
+      const auth = administrative ? this.adminCredentials() : undefined;
       response = await fetch(this.endpoint(path, administrative), {
         method,
-        credentials: administrative ? 'include' : 'omit',
+        credentials: auth?.credentials ?? 'omit',
         cache: 'no-store',
         headers: {
+          ...auth?.headers,
           ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
           ...(administrative && method !== 'GET' && this.csrf
             ? { 'X-CSRF-Token': this.csrf }
@@ -120,7 +136,7 @@ export class CommercialApiService {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       if (response.status === 401 && administrative) {
-        this.csrf = '';
+        this.clearSession();
         this.sessionExpired.next();
       }
       const message =
@@ -153,12 +169,17 @@ export class CommercialApiService {
   }
 
   async login(password: string): Promise<WeddingDetails> {
-    const result = await this.request<{ csrfToken: string }>(
+    this.clearSession();
+    const result = await this.request<{ csrfToken: string; accessToken?: string }>(
       '/auth/login',
       'POST',
       { wedding_code: this.weddingCode, password },
       true,
     );
+    if (this.pages) {
+      if (!result.accessToken) throw new ApiError(401, 'No se pudo iniciar la sesión desde GitHub Pages.');
+      this.accessToken = result.accessToken;
+    }
     this.csrf = result.csrfToken;
     try {
       return await this.wedding();
@@ -181,7 +202,7 @@ export class CommercialApiService {
     try {
       await this.request('/auth/logout', 'POST', undefined, true);
     } finally {
-      this.csrf = '';
+      this.clearSession();
     }
   }
   wedding() {

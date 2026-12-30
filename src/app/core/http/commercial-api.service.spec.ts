@@ -1,6 +1,24 @@
 import { CommercialApiService } from './commercial-api.service';
 
 describe('CommercialApiService', () => {
+  it('limita la sesión de Pages a peticiones administrativas de esta visita', async () => {
+    const api = new CommercialApiService();
+    const calls = spyOn(window, 'fetch').and.callFake(async (input) =>
+      new Response(JSON.stringify(String(input).endsWith('/auth/login')
+        ? { accessToken: 'pages.fixture', csrfToken: 'fixture' } : {})));
+    await api.initialize('juanzozaya06.github.io', '');
+    await api.login('test');
+    const headers = () => new Headers(calls.calls.mostRecent().args[1]?.headers);
+    expect(headers().get('Authorization')).toBe('Bearer pages.fixture');
+    expect(calls.calls.mostRecent().args[1]?.credentials).toBe('omit');
+    await api.request('/public/example');
+    expect(headers().has('Authorization')).toBeFalse();
+    await api.logout();
+    expect(headers().get('X-CSRF-Token')).toBe('fixture');
+    expect(headers().get('Authorization')).toBe('Bearer pages.fixture');
+    await api.wedding();
+    expect(headers().has('Authorization')).toBeFalse();
+  });
   it('evita enviar la contraseña desde un puerto aleatorio y admite el 4200', async () => {
     const api = new CommercialApiService();
     const fetchSpy = spyOn(window, 'fetch').and.callFake(async () => new Response('{}'));

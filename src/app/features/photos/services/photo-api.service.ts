@@ -302,12 +302,15 @@ export class PhotoApiService {
         true,
       ),
       {
-        credentials: 'include',
+        ...this.api.adminCredentials(),
         cache: 'no-store',
         signal: AbortSignal.timeout(60000),
       },
     );
-    if (response.status === 401) this.api.sessionExpired.next();
+    if (response.status === 401) {
+      this.api.clearSession();
+      this.api.sessionExpired.next();
+    }
     if (!response.ok)
       throw new Error(
         response.status === 401
